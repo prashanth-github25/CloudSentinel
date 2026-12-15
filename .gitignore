@@ -1,0 +1,20 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables and secrets
+.env
+
+# Uploaded files
+uploads/*
+
+# Local database (if using SQLite)
+*.db
+*.sqlite3
+
+# IDE files
+.vscode/

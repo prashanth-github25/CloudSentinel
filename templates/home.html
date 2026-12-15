@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CloudSentinel | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2>🛡️ CloudSentinel</h2>
+
+            <p class="menu-heading">MAIN MENU</p>
+
+            <nav>
+                <a href="/" class="active">Dashboard</a>
+                <a href="#">File Management</a>
+                <a href="#">Users</a>
+                <a href="#">Audit Logs</a>
+                <a href="#">Security Alerts</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                CloudSentinel v1.0
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Cloud security overview and activity monitoring</p>
+                </div>
+
+                <div class="admin-info">
+                    <span>Administrator</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Statistics -->
+            <section class="stats-container">
+
+                <div class="stat-card">
+                    <p>Total Users</p>
+                    <h2>0</h2>
+                    <span>Registered users</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total Files</p>
+                    <h2>0</h2>
+                    <span>Files in cloud storage</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Downloads Today</p>
+                    <h2>0</h2>
+                    <span>File downloads</span>
+                </div>
+
+                <div class="stat-card alert-card">
+                    <p>Security Alerts</p>
+                    <h2>{{ alert_count }}</h2>
+                    <span>Suspicious activities</span>
+                </div>
+
+            </section>
+
+            <!-- Activity Section -->
+            <section class="content-card">
+
+                <div class="section-header">
+                    <h2>Recent File Activity</h2>
+                    <a href="#">View all</a>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>File</th>
+                            <th>Action</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                No activity recorded yet.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </section>
+
+            <!-- Security Section -->
+            <section class="content-card">
+
+                <div class="section-header">
+                    <h2>Security Overview</h2>
+                </div>
+
+                <div class="security-message">
+                    <span>🛡️</span>
+                    <div>
+                        <h3>Monitoring system initialized</h3>
+                        <p>
+                            Security events will appear here
+                            once activity monitoring is implemented.
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

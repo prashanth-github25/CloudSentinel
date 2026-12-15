@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Security Alerts | CloudSentinel</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="file-container">
+
+    <h1>Security Alerts</h1>
+    <p>Suspicious activities detected by CloudSentinel.</p>
+
+    <hr>
+
+    {% if alerts %}
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>User</th>
+            <th>Alert Type</th>
+            <th>Description</th>
+            <th>Timestamp</th>
+        </tr>
+
+        {% for alert in alerts %}
+        <tr>
+            <td>{{ alert.id }}</td>
+            <td>{{ alert.username }}</td>
+            <td>{{ alert.alert_type }}</td>
+            <td>{{ alert.description }}</td>
+            <td>{{ alert.timestamp }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% else %}
+
+    <p>No security alerts detected.</p>
+
+    {% endif %}
+
+    <br>
+    <a href="/">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

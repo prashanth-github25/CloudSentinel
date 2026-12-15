@@ -1,0 +1,231 @@
+
+import os
+import sqlite3
+
+from datetime import datetime, timezone
+
+from flask import (
+    Flask, render_template, request,
+    redirect, url_for, send_from_directory,
+    flash, abort
+)
+
+from werkzeug.utils import secure_filename
+
+
+app = Flask(__name__)
+
+app.secret_key = "cloudsentinel-dev-key"
+
+UPLOAD_FOLDER = "uploads"
+DATABASE = "cloudsentinel.db"
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+# DATABASE INITIALIZATION
+def init_db():
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                action TEXT NOT NULL,
+                filename TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS security_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                alert_type TEXT NOT NULL,
+                description TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            )
+        """)
+
+
+# RECORD AN ACTIVITY
+def log_activity(action, filename):
+
+    username = "demo-user"
+
+    timestamp = datetime.now(timezone.utc).isoformat(
+        timespec="seconds"
+    )
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        conn.execute("""
+            INSERT INTO audit_logs
+            (username, action, filename, timestamp)
+            VALUES (?, ?, ?, ?)
+        """, (username, action, filename, timestamp))
+
+
+
+def detect_suspicious_activity(username):
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        result = conn.execute("""
+            SELECT COUNT(*)
+            FROM audit_logs
+            WHERE username = ?
+            AND action = 'DOWNLOAD'
+            AND datetime(timestamp) >= datetime('now', '-2 minutes')
+        """, (username,)).fetchone()
+
+        download_count = result[0]
+
+        if download_count >= 10:
+
+            existing_alert = conn.execute("""
+                SELECT id
+                FROM security_alerts
+                WHERE username = ?
+                AND alert_type = 'BULK_DOWNLOAD'
+                AND datetime(timestamp) >= datetime('now', '-2 minutes')
+            """, (username,)).fetchone()
+
+            if not existing_alert:
+
+                timestamp = datetime.now(timezone.utc).isoformat(
+                    timespec="seconds"
+                )
+
+                conn.execute("""
+                    INSERT INTO security_alerts
+                    (username, alert_type, description, timestamp)
+                    VALUES (?, ?, ?, ?)
+                """, (
+                    username,
+                    "BULK_DOWNLOAD",
+                    f"{download_count} downloads detected within 2 minutes",
+                    timestamp
+                ))
+
+                print("SECURITY ALERT: Suspicious bulk downloading detected!")
+
+
+# HOME PAGE
+
+@app.route("/")
+def home():
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        alert_count = conn.execute("""
+            SELECT COUNT(*)
+            FROM security_alerts
+        """).fetchone()[0]
+
+    return render_template(
+        "home.html",
+        alert_count=alert_count
+    )
+
+
+
+# FILE MANAGEMENT
+@app.route("/files", methods=["GET", "POST"])
+def files():
+
+    if request.method == "POST":
+
+        uploaded_file = request.files.get("file")
+
+        if not uploaded_file or uploaded_file.filename == "":
+            flash("Please select a file.")
+            return redirect(url_for("files"))
+
+        filename = secure_filename(uploaded_file.filename)
+
+        if not filename:
+            flash("Invalid filename.")
+            return redirect(url_for("files"))
+
+        uploaded_file.save(
+            os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        )
+
+        log_activity("UPLOAD", filename)
+
+        flash("File uploaded successfully!")
+
+        return redirect(url_for("files"))
+
+    file_list = os.listdir(app.config["UPLOAD_FOLDER"])
+
+    return render_template("files.html", files=file_list)
+
+
+# DOWNLOAD FILE
+@app.route("/download/<filename>")
+def download(filename):
+
+    file_path = os.path.join(
+        app.config["UPLOAD_FOLDER"], filename
+    )
+
+    if not os.path.isfile(file_path):
+        abort(404)
+
+    log_activity("DOWNLOAD", filename)
+
+    detect_suspicious_activity("demo-user")
+
+    return send_from_directory(
+        app.config["UPLOAD_FOLDER"],
+        filename,
+        as_attachment=True
+    )
+
+
+# VIEW AUDIT LOGS
+@app.route("/audit-logs")
+def audit_logs():
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        conn.row_factory = sqlite3.Row
+
+        logs = conn.execute("""
+            SELECT * FROM audit_logs
+            ORDER BY id DESC
+            LIMIT 100
+        """).fetchall()
+
+    return render_template("audit_logs.html", logs=logs)
+
+@app.route("/security-alerts")
+def security_alerts():
+
+    with sqlite3.connect(DATABASE) as conn:
+
+        conn.row_factory = sqlite3.Row
+
+        alerts = conn.execute("""
+            SELECT *
+            FROM security_alerts
+            ORDER BY id DESC
+        """).fetchall()
+
+    return render_template(
+        "security_alerts.html",
+        alerts=alerts
+    )
+
+
+if __name__ == "__main__":
+
+    init_db()
+
+    app.run(debug=True)

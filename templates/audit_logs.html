@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Audit Logs | CloudSentinel</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="file-container">
+
+        <h1>Security Audit Logs</h1>
+
+        <p>Monitor file upload and download activities.</p>
+
+        <hr>
+
+        {% if logs %}
+
+        <table>
+
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Activity</th>
+                <th>Filename</th>
+                <th>Timestamp (UTC)</th>
+            </tr>
+
+            {% for log in logs %}
+
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.username }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.filename }}</td>
+                <td>{{ log.timestamp }}</td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+        {% else %}
+
+        <p>No activities recorded yet.</p>
+
+        {% endif %}
+
+        <br>
+
+        <a href="/">Back to Dashboard</a>
+
+    </div>
+
+</body>
+</html>
