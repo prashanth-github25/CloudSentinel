@@ -141,22 +141,64 @@ def login_required(route_function):
 
     return wrapper
 
-# HOME PAGE
 
+def admin_required(route_function):
+
+    @wraps(route_function)
+    def wrapper(*args, **kwargs):
+
+        username = session.get("username")
+
+        if not username:
+            flash("Please log in first.")
+            return redirect(url_for("login"))
+
+        # Check the user's current role in the database
+        with sqlite3.connect(DATABASE) as conn:
+
+            user = conn.execute("""
+                SELECT role
+                FROM users
+                WHERE username = ?
+            """, (username,)).fetchone()
+
+        if not user:
+            session.clear()
+            flash("User account not found.")
+            return redirect(url_for("login"))
+
+        if user[0] != "admin":
+            flash("Access denied. Administrator privileges required.")
+            return redirect(url_for("home"))
+
+        return route_function(*args, **kwargs)
+
+    return wrapper
+
+# HOME PAGE
 @app.route("/")
 @login_required
 def home():
+    username = session.get("username")
 
     with sqlite3.connect(DATABASE) as conn:
+        user = conn.execute("""
+            SELECT role FROM users WHERE username = ?
+        """, (username,)).fetchone()
 
-        alert_count = conn.execute("""
-            SELECT COUNT(*)
-            FROM security_alerts
-        """).fetchone()[0]
+        is_admin = user and user[0] == "admin"
+
+        alert_count = 0
+
+        if is_admin:
+            alert_count = conn.execute("""
+                SELECT COUNT(*) FROM security_alerts
+            """).fetchone()[0]
 
     return render_template(
         "home.html",
-        alert_count=alert_count
+        alert_count=alert_count,
+        is_admin=is_admin
     )
 
 
@@ -221,6 +263,7 @@ def download(filename):
 # VIEW AUDIT LOGS
 @app.route("/audit-logs")
 @login_required
+@admin_required
 def audit_logs():
 
     with sqlite3.connect(DATABASE) as conn:
@@ -237,6 +280,7 @@ def audit_logs():
 
 @app.route("/security-alerts")
 @login_required
+@admin_required
 def security_alerts():
 
     with sqlite3.connect(DATABASE) as conn:

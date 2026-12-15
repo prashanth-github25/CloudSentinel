@@ -12,6 +12,15 @@
 </head>
 
 <body>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning flash-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
     <div class="app-container">
 
@@ -72,7 +81,11 @@
 
                 <div class="stat-card alert-card">
                     <p>Security Alerts</p>
-                    <h2>{{ alert_count }}</h2>
+                    {% if is_admin %}
+                        <h2>{{ alert_count }}</h2>
+                    {% else %}
+                        <h2>Restricted</h2>
+                    {% endif %}
                     <span>Suspicious activities</span>
                 </div>
 
@@ -132,5 +145,6 @@
 
     </div>
 
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>
