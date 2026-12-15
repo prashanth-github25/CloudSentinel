@@ -1,5 +1,6 @@
 from flask import session
 from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
 import os
 import sqlite3
 
@@ -67,7 +68,7 @@ def init_db():
 # RECORD AN ACTIVITY
 def log_activity(action, filename):
 
-    username = "demo-user"
+    username = session.get("username", "unknown")
 
     timestamp = datetime.now(timezone.utc).isoformat(
         timespec="seconds"
@@ -127,9 +128,23 @@ def detect_suspicious_activity(username):
                 print("SECURITY ALERT: Suspicious bulk downloading detected!")
 
 
+def login_required(route_function):
+
+    @wraps(route_function)
+    def wrapper(*args, **kwargs):
+
+        if "username" not in session:
+            flash("Please log in to access this page.")
+            return redirect(url_for("login"))
+
+        return route_function(*args, **kwargs)
+
+    return wrapper
+
 # HOME PAGE
 
 @app.route("/")
+@login_required
 def home():
 
     with sqlite3.connect(DATABASE) as conn:
@@ -148,6 +163,7 @@ def home():
 
 # FILE MANAGEMENT
 @app.route("/files", methods=["GET", "POST"])
+@login_required
 def files():
 
     if request.method == "POST":
@@ -181,6 +197,7 @@ def files():
 
 # DOWNLOAD FILE
 @app.route("/download/<filename>")
+@login_required
 def download(filename):
 
     file_path = os.path.join(
@@ -192,7 +209,7 @@ def download(filename):
 
     log_activity("DOWNLOAD", filename)
 
-    detect_suspicious_activity("demo-user")
+    detect_suspicious_activity(session["username"])
 
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
@@ -203,6 +220,7 @@ def download(filename):
 
 # VIEW AUDIT LOGS
 @app.route("/audit-logs")
+@login_required
 def audit_logs():
 
     with sqlite3.connect(DATABASE) as conn:
@@ -218,6 +236,7 @@ def audit_logs():
     return render_template("audit_logs.html", logs=logs)
 
 @app.route("/security-alerts")
+@login_required
 def security_alerts():
 
     with sqlite3.connect(DATABASE) as conn:
@@ -237,7 +256,48 @@ def security_alerts():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        with sqlite3.connect(DATABASE) as conn:
+
+            conn.row_factory = sqlite3.Row
+
+            user = conn.execute("""
+                SELECT * FROM users
+                WHERE username = ?
+            """, (username,)).fetchone()
+
+        if user and check_password_hash(
+            user["password_hash"], password
+        ):
+
+            session.clear()
+
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+
+            flash("Login successful!")
+
+            return redirect(url_for("home"))
+
+        flash("Invalid username or password.")
+
     return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+
+    flash("You have been logged out.")
+
+    return redirect(url_for("login"))
+
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
