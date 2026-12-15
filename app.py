@@ -235,6 +235,45 @@ def security_alerts():
         alerts=alerts
     )
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    return render_template("login.html")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            flash("Username and password are required.")
+            return redirect(url_for("register"))
+
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.")
+            return redirect(url_for("register"))
+
+        password_hash = generate_password_hash(password)
+
+        try:
+
+            with sqlite3.connect(DATABASE) as conn:
+
+                conn.execute("""
+                    INSERT INTO users (username, password_hash)
+                    VALUES (?, ?)
+                """, (username, password_hash))
+
+            flash("Registration successful! Please log in.")
+            return redirect(url_for("login"))
+
+        except sqlite3.IntegrityError:
+
+            flash("Username already exists.")
+
+    return render_template("register.html")
 
 if __name__ == "__main__":
 
