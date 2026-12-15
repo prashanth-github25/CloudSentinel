@@ -1,4 +1,5 @@
-
+from flask import session
+from werkzeug.security import generate_password_hash, check_password_hash
 import os
 import sqlite3
 
@@ -15,7 +16,10 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
-app.secret_key = "cloudsentinel-dev-key"
+app.secret_key = os.environ.get(
+    "FLASK_SECRET_KEY",
+    "temporary-development-key"
+)
 
 UPLOAD_FOLDER = "uploads"
 DATABASE = "cloudsentinel.db"
@@ -48,6 +52,14 @@ def init_db():
                 alert_type TEXT NOT NULL,
                 description TEXT NOT NULL,
                 timestamp TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user'
             )
         """)
 
