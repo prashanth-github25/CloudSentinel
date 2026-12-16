@@ -297,6 +297,20 @@ def security_alerts():
         "security_alerts.html",
         alerts=alerts
     )
+@app.route("/users")
+@login_required
+@admin_required
+def manage_users():
+    with sqlite3.connect(DATABASE) as conn:
+        conn.row_factory = sqlite3.Row
+
+        users = conn.execute("""
+            SELECT id, username, role
+            FROM users
+            ORDER BY id ASC
+        """).fetchall()
+
+    return render_template("users.html", users=users)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
