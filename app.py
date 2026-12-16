@@ -312,6 +312,57 @@ def manage_users():
 
     return render_template("users.html", users=users)
 
+@app.route("/update-role/<int:user_id>", methods=["POST"])
+@login_required
+@admin_required
+def update_role(user_id):
+
+    new_role = request.form.get("role")
+
+    if new_role not in ["admin", "user"]:
+        flash("Invalid role selected.")
+        return redirect(url_for("manage_users"))
+
+    with sqlite3.connect(DATABASE) as conn:
+        conn.row_factory = sqlite3.Row
+
+        target_user = conn.execute("""
+            SELECT id, username, role
+            FROM users
+            WHERE id = ?
+        """, (user_id,)).fetchone()
+
+        if not target_user:
+            flash("User not found.")
+            return redirect(url_for("manage_users"))
+
+        if target_user["username"] == "admin":
+            flash("The primary administrator account is protected.")
+            return redirect(url_for("manage_users"))
+
+        if target_user["username"] == session["username"]:
+            flash("You cannot change your own role.")
+            return redirect(url_for("manage_users"))
+
+        if target_user["role"] == "admin" and new_role == "user":
+            admin_count = conn.execute("""
+                SELECT COUNT(*) FROM users
+                WHERE role = 'admin'
+            """).fetchone()[0]
+
+            if admin_count <= 1:
+                flash("Cannot demote the last administrator.")
+                return redirect(url_for("manage_users"))
+
+        conn.execute("""
+            UPDATE users
+            SET role = ?
+            WHERE id = ?
+        """, (new_role, user_id))
+
+    flash("User role updated successfully.")
+    return redirect(url_for("manage_users"))
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
 

@@ -8,6 +8,15 @@
 <body>
 
     <h1>User Management</h1>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning flash-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
     <h3>Registered Users</h3>
 
@@ -17,6 +26,7 @@
                 <th>ID</th>
                 <th>Username</th>
                 <th>Role</th>
+                <th>Action</th>
             </tr>
         </thead>
 
@@ -26,6 +36,32 @@
                 <td>{{ user["id"] }}</td>
                 <td>{{ user["username"] }}</td>
                 <td>{{ user["role"] }}</td>
+                <td>
+                    {% if user["username"] != session["username"] %}
+
+                        <form method="POST"
+                            action="{{ url_for('update_role', user_id=user['id']) }}">
+
+                            <select name="role">
+                                <option value="user"
+                                    {% if user["role"] == "user" %}selected{% endif %}>
+                                    User
+                                </option>
+
+                                <option value="admin"
+                                    {% if user["role"] == "admin" %}selected{% endif %}>
+                                    Admin
+                                </option>
+                            </select>
+
+                            <button type="submit">Update Role</button>
+
+                        </form>
+
+                    {% else %}
+                        Current Account
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>
@@ -33,5 +69,6 @@
 
     <a href="{{ url_for('home') }}">Back to Dashboard</a>
 
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>
